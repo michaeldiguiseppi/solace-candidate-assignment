@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search } from "feather-icons-react";
 import { toLower, formatPhoneNumber } from "./utils";
-import { SpecialtyPill } from "./components/SpecialtyPill";
-import { specialties } from "./utils";
+import SpecialtyList from "./components/SpecialtyList";
 
 type Advocate = {
   id: number;
@@ -18,8 +17,8 @@ type Advocate = {
 };
 
 export default function Home() {
-  const [advocates, setAdvocates] = useState([]);
-  const [filteredAdvocates, setFilteredAdvocates] = useState([]);
+  const [advocates, setAdvocates] = useState<Advocate[]>([]);
+  const [filteredAdvocates, setFilteredAdvocates] = useState<Advocate[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
@@ -36,48 +35,33 @@ export default function Home() {
     const search = e.target.value;
     setSearchTerm(search);
 
-    console.log("filtering advocates...", search);
-    const filteredAdvocates = advocates.filter((advocate: Advocate) => {
+    const filtered = advocates.filter((advocate: Advocate) => {
       return (
         toLower(advocate.firstName).includes(toLower(search)) ||
         toLower(advocate.lastName).includes(toLower(search)) ||
         toLower(advocate.city).includes(toLower(search)) ||
         toLower(advocate.degree).includes(toLower(search)) ||
-        advocate.specialties.includes(toLower(search)) ||
+        advocate.specialties.some((s) =>
+          toLower(s).includes(toLower(search))
+        ) ||
         advocate.yearsOfExperience.toString().includes(toLower(search))
       );
     });
 
-    console.log(filteredAdvocates);
-
-    setFilteredAdvocates(filteredAdvocates);
+    setFilteredAdvocates(filtered);
   };
 
   const onClick = () => {
-    console.log(advocates);
     setSearchTerm("");
     setFilteredAdvocates(advocates);
   };
 
   const selectSpecialty = (specialty: string) => {
-    console.log("specialty pill clicked: ", specialty);
-    const filteredAdvocates = advocates.filter((advocate: Advocate) => {
-      return advocate.specialties.includes(specialty);
-    });
-    setFilteredAdvocates(filteredAdvocates);
-    setSearchTerm("");
-  };
-
-  const formatSpecialties = (specialties: string[]) => {
-    return specialties.sort().map((specialty: string, index: number) => {
-      return (
-        <SpecialtyPill
-          key={index}
-          specialty={specialty}
-          onClick={selectSpecialty}
-        />
-      );
-    });
+    const filtered = advocates.filter((advocate: Advocate) =>
+      advocate.specialties.includes(specialty)
+    );
+    setFilteredAdvocates(filtered);
+    setSearchTerm(specialty);
   };
 
   return (
@@ -85,6 +69,7 @@ export default function Home() {
       <header className="flex flex-row items-center justify-start mb-6 mt-2 bg-blue-100 p-4 rounded-lg">
         <h1 className="text-xl font-semibold">Solace Advocates</h1>
       </header>
+
       <div className="flex flex-row gap-2 items-center mb-4">
         <div className="border border-gray-300 rounded-lg px-4 py-2 flex flex-row gap-2 items-center focus-within:ring-2 focus-within:ring-blue-300">
           <label htmlFor="search-box">
@@ -106,7 +91,8 @@ export default function Home() {
           Reset Search
         </button>
       </div>
-      <div className="overflow-hidden rounded-xl ring-1 ring-gray-300 bg-white">
+
+      <div className="overflow-scroll md:overflow-hidden rounded-xl ring-1 ring-gray-300 bg-white">
         <table className="min-w-full table-fixed">
           <thead className="bg-blue-100">
             <tr className="text-left font-semibold text-gray-700">
@@ -120,26 +106,30 @@ export default function Home() {
             </tr>
           </thead>
           <tbody>
-            {filteredAdvocates.map((advocate: Advocate) => {
-              return (
-                <tr
-                  className="even:bg-blue-50"
-                  key={`${advocate.firstName} ${advocate.lastName}`}
-                >
-                  <td className="table-cell">{advocate.firstName}</td>
-                  <td className="table-cell">{advocate.lastName}</td>
-                  <td className="table-cell">{advocate.city}</td>
-                  <td className="table-cell">{advocate.degree}</td>
-                  <td className="table-cell">
-                    {formatSpecialties(advocate.specialties)}
-                  </td>
-                  <td className="table-cell">{advocate.yearsOfExperience}</td>
-                  <td className="table-cell">
-                    {formatPhoneNumber(advocate.phoneNumber)}
-                  </td>
-                </tr>
-              );
-            })}
+            {filteredAdvocates.map((advocate: Advocate) => (
+              <tr
+                className="even:bg-blue-50"
+                key={`${advocate.firstName} ${advocate.lastName}`}
+              >
+                <td className="table-cell">{advocate.firstName}</td>
+                <td className="table-cell">{advocate.lastName}</td>
+                <td className="table-cell">{advocate.city}</td>
+                <td className="table-cell">{advocate.degree}</td>
+
+                <td className="table-cell">
+                  <SpecialtyList
+                    items={advocate.specialties}
+                    onSelect={selectSpecialty}
+                    maxVisible={6}
+                  />
+                </td>
+
+                <td className="table-cell">{advocate.yearsOfExperience}</td>
+                <td className="table-cell">
+                  {formatPhoneNumber(advocate.phoneNumber)}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
